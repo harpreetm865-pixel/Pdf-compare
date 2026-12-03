@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparison Results | PDFCompare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div class="container">
+
+    <header class="navbar">
+        <a href="/" class="brand">📄 PDF<span>Compare</span></a>
+        <a href="/" class="nav-link">← New Comparison</a>
+    </header>
+
+    <section class="results-hero">
+        <span class="eyebrow">✅ ANALYSIS COMPLETED</span>
+        <h1>Your Comparison Dashboard</h1>
+        <p>Here is the analysis of your two PDF documents.</p>
+    </section>
+
+    <section class="result-card document-card">
+        <div>
+            <span class="eyebrow">📁 DOCUMENT DETAILS</span>
+            <h2>Compared Documents</h2>
+            <p><strong>Original PDF:</strong> {{ old_filename }}</p>
+            <p><strong>Updated PDF:</strong> {{ new_filename }}</p>
+
+            {% if result.ml_used %}
+                <p class="ml-note">
+                    🤖 ML classifier agreement:
+                    {{ result.ml_agree }} of {{ result.changes|length }} items
+                </p>
+            {% endif %}
+        </div>
+
+        <div class="similarity-box">
+            <span>🧠 Semantic Similarity</span>
+            <strong>{{ result.document_similarity }}%</strong>
+            <small>Document similarity score</small>
+        </div>
+    </section>
+
+    <section class="stats">
+        <div class="stat">
+            <span>📊</span>
+            <h3>{{ result.total }}</h3>
+            <p>Total Items</p>
+        </div>
+
+        <div class="stat">
+            <span>✅</span>
+            <h3>{{ result.unchanged }}</h3>
+            <p>Unchanged</p>
+        </div>
+
+        <div class="stat">
+            <span>✏️</span>
+            <h3>{{ result.modified }}</h3>
+            <p>Modified</p>
+        </div>
+
+        <div class="stat">
+            <span>➕</span>
+            <h3>{{ result.added }}</h3>
+            <p>Added</p>
+        </div>
+
+        <div class="stat">
+            <span>➖</span>
+            <h3>{{ result.deleted }}</h3>
+            <p>Deleted</p>
+        </div>
+    </section>
+
+    <section class="result-card">
+        <div class="section-heading">
+            <span class="eyebrow">🔎 DETAILED ANALYSIS</span>
+            <h2>Document Changes</h2>
+            <p>Review the content identified during comparison.</p>
+        </div>
+
+        {% for item in result.changes %}
+            <div class="change-item">
+                <h3 class="{{ item.type|lower }}">
+                    {% if item.type == "Unchanged" %}✅
+                    {% elif item.type == "Modified" %}✏️
+                    {% elif item.type == "Added" %}➕
+                    {% elif item.type == "Deleted" %}➖
+                    {% endif %}
+                    {{ item.type }}
+                </h3>
+
+                {% if item.old %}
+                    <p><strong>Old content:</strong></p>
+                    <div class="text-content old-text">{{ item.old }}</div>
+                {% endif %}
+
+                {% if item.new %}
+                    <p><strong>New content:</strong></p>
+                    <div class="text-content new-text">{{ item.new }}</div>
+                {% endif %}
+
+                {% if item.ml_label %}
+                    <small class="ml-note">
+                        🤖 ML classifier: {{ item.ml_label }}
+                        ({{ item.ml_confidence }}%)
+                    </small>
+                {% endif %}
+
+                {% if item.type == "Modified" %}
+                    <small class="similarity-note">
+                        🧠 Semantic similarity: {{ item.similarity }}%
+                    </small>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="empty-state">🎉 No text differences found.</p>
+        {% endfor %}
+    </section>
+
+    <section class="result-card chat-card"
+             id="pdf-chat"
+             data-chat-id="{{ chat_id|tojson|forceescape }}">
+        <div class="section-heading">
+            <span class="eyebrow">💬 AI DOCUMENT ASSISTANT</span>
+            <h2>Ask Your PDFs</h2>
+            <p>Ask questions about the documents and their differences.</p>
+        </div>
+
+        <div id="chat-log" class="chat-log">
+            <div class="msg bot">
+                🤖 Hello! Ask me what changed between the two PDFs.
+            </div>
+        </div>
+
+        <div class="chat-form">
+            <input type="text" id="chat-input" maxlength="500"
+                   placeholder="Example: What changed in the new PDF?"
+                   autocomplete="off">
+            <button type="button" id="chat-send">Ask ➤</button>
+        </div>
+        <p class="chat-footnote">💡 Try asking: "What are the main differences?"</p>
+    </section>
+
+    <a href="/" class="back-button">＋ Compare Another PDF</a>
+
+    <footer>
+        <p>AI PDF Comparison System · ML + NLP + Deep Learning</p>
+    </footer>
+
+</div>
+
+<script>
+(function () {
+    const chatElement = document.getElementById("pdf-chat");
+    const chatId = JSON.parse(chatElement.dataset.chatId);
+    const log = document.getElementById("chat-log");
+    const input = document.getElementById("chat-input");
+    const send = document.getElementById("chat-send");
+
+    function addMessage(kind, message, sources) {
+        const box = document.createElement("div");
+        box.className = "msg " + kind;
+
+        const paragraph = document.createElement("p");
+        paragraph.textContent = message || "No response received.";
+        box.appendChild(paragraph);
+
+        (sources || []).forEach(function (source) {
+            const sourceBox = document.createElement("div");
+            sourceBox.className = "msg-source";
+
+            const label = document.createElement("strong");
+            label.textContent = source.label || "Source";
+
+            const content = document.createElement("span");
+            content.textContent = source.text || "";
+
+            sourceBox.appendChild(label);
+            sourceBox.appendChild(content);
+            box.appendChild(sourceBox);
+        });
+
+        log.appendChild(box);
+        log.scrollTop = log.scrollHeight;
+        return box;
+    }
+
+    async function ask() {
+        const question = input.value.trim();
+        if (!question || send.disabled) return;
+
+        input.value = "";
+        addMessage("user", question);
+        send.disabled = true;
+        const waiting = addMessage("bot", "🔎 Searching both PDFs...");
+
+        try {
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    chat_id: chatId,
+                    question: question
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("Server returned an error.");
+            }
+
+            const data = await response.json();
+            waiting.remove();
+            addMessage("bot", data.answer, data.sources);
+        } catch (error) {
+            waiting.remove();
+            addMessage("bot", "⚠️ Could not reach the server. Please try again.");
+        } finally {
+            send.disabled = false;
+            input.focus();
+        }
+    }
+
+    send.addEventListener("click", ask);
+
+    input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") ask();
+    });
+})();
+</script>
+
+</body>
+</html>

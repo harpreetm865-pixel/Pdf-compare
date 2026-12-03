@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI PDF Compare | Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div class="container">
+
+    <header class="navbar">
+        <a href="/" class="brand">📄 PDF<span>Compare</span></a>
+        <span class="nav-label">AI DOCUMENT INTELLIGENCE</span>
+    </header>
+
+    <section class="hero">
+        <div class="hero-content">
+            <span class="eyebrow">✨ SMART DOCUMENT ANALYSIS</span>
+            <h1>Compare PDFs.<br><span>Discover Every Change.</span></h1>
+            <p>
+                An intelligent document comparison dashboard powered by
+                Machine Learning, NLP and semantic analysis.
+            </p>
+        </div>
+
+        <div class="hero-image">
+            <img
+                src="https://images.unsplash.com/photo-1455390582262-044cdead277a?w=900"
+                alt="Documents and workspace">
+            <div class="image-tag">🤖 AI-Powered Analysis</div>
+        </div>
+    </section>
+
+    <section class="feature-grid">
+        <div class="feature-card">
+            <div class="feature-icon">🔍</div>
+            <h3>Smart Comparison</h3>
+            <p>Find differences between two PDF documents.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">🧠</div>
+            <h3>Semantic Analysis</h3>
+            <p>Measure similarity between document content.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>Change Analytics</h3>
+            <p>View added, deleted and modified content.</p>
+        </div>
+    </section>
+
+    <section class="upload-card">
+        <div class="section-heading">
+            <span class="eyebrow">📂 GET STARTED</span>
+            <h2>Upload Your Documents</h2>
+            <p>Select the original and updated PDF to begin analysis.</p>
+        </div>
+
+        {% if error %}
+            <div class="error">⚠️ {{ error }}</div>
+        {% endif %}
+
+        <form action="/compare" method="POST" enctype="multipart/form-data">
+            <div class="upload-grid">
+
+                <label class="upload-box" for="old_pdf">
+                    <div class="upload-icon">📘</div>
+                    <h3>Original Document</h3>
+                    <p>Choose your older PDF file</p>
+                    <span class="file-button">Browse PDF</span>
+                    <input type="file" id="old_pdf" name="old_pdf"
+                           accept=".pdf,application/pdf" required>
+                    <span class="file-name" id="old-name">No file selected</span>
+                </label>
+
+                <label class="upload-box" for="new_pdf">
+                    <div class="upload-icon">📗</div>
+                    <h3>Updated Document</h3>
+                    <p>Choose your newer PDF file</p>
+                    <span class="file-button">Browse PDF</span>
+                    <input type="file" id="new_pdf" name="new_pdf"
+                           accept=".pdf,application/pdf" required>
+                    <span class="file-name" id="new-name">No file selected</span>
+                </label>
+
+            </div>
+
+            <button type="submit" class="primary-button">
+                🚀 Compare Documents
+            </button>
+        </form>
+    </section>
+
+    <footer>
+        <p>AI PDF Comparison System · ML + NLP + Deep Learning</p>
+        <p class="footer-small">Built for intelligent document analysis 💙</p>
+    </footer>
+
+</div>
+
+<script>
+    document.getElementById("old_pdf").addEventListener("change", function () {
+        document.getElementById("old-name").textContent =
+            this.files.length ? this.files[0].name : "No file selected";
+    });
+
+    document.getElementById("new_pdf").addEventListener("change", function () {
+        document.getElementById("new-name").textContent =
+            this.files.length ? this.files[0].name : "No file selected";
+    });
+</script>
+</body>
+</html>
